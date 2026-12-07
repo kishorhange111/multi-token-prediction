@@ -42,7 +42,7 @@ def blockwise(model, prompt, n_new):
     assert model.c.mode == "parallel", "sequential modules need the true next token"
     seq, draft, passes, accepted = prompt.clone(), [], 0, []
     while len(seq) - len(prompt) < n_new:
-        cur = torch.cat([seq, torch.tensor(draft, dtype=seq.dtype)])
+        cur = torch.cat([seq, torch.tensor(draft, dtype=seq.dtype, device=seq.device)])
         preds = _all_heads(model, cur)
         passes += 1
         off = len(cur) - min(len(cur), model.c.ctx)  # index shift if the window was cut
@@ -51,7 +51,7 @@ def blockwise(model, prompt, n_new):
         while a < len(draft) and int(preds[0][base + a]) == draft[a]:
             a += 1
         accepted.append(a)
-        seq = torch.cat([seq, torch.tensor(draft[:a], dtype=seq.dtype)])
+        seq = torch.cat([seq, torch.tensor(draft[:a], dtype=seq.dtype, device=seq.device)])
         p = base + a  # last accepted position in cur's coordinates
         seq = torch.cat([seq, preds[0][p : p + 1].to(seq.dtype)])
         draft = [int(preds[k][p]) for k in range(1, model.c.n_future)]
